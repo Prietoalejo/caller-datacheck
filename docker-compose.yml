@@ -1,0 +1,75 @@
+version: '3.3'
+
+services:
+  # Each developer's LOCAL database. Empty on creation, populated
+  # automatically with the real structure via migrations
+  # (RUN_MIGRATIONS=true in backend/.env). Nobody develops against
+  # the server's database — that one is only for occasional admin use.
+  mysql:
+    image: mysql:8.0
+    container_name: caller_mysql_local
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    ports:
+      # Optional: only needed if you want to open DBeaver against YOUR local copy.
+      - "3309:3306"
+    volumes:
+      - mysql_local_data:/var/lib/mysql
+    networks:
+      - caller_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    container_name: caller_backend_api
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "30022:30021"
+    env_file:
+      - ./backend/.env
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - caller_network
+
+  # SSH tunnel to the REAL database on the dr-agent server — ONLY for
+  # occasional admin tasks (inspecting real data, pulling a new baseline
+  # if the schema changed there first). Does NOT start with a normal
+  # `docker compose up` — requires the explicit profile:
+  #   docker compose --env-file ./backend/.env --profile admin up db-tunnel
+  db-tunnel:
+    image: kroniak/ssh-client:3.19
+    container_name: caller_db_tunnel
+    profiles: ["admin"]
+    environment:
+      SSH_HOST: ${SSH_TUNNEL_HOST}
+      SSH_USER: ${SSH_TUNNEL_USER}
+      REMOTE_DB_PORT: ${SSH_TUNNEL_REMOTE_DB_PORT:-3306}
+    volumes:
+      - ${SSH_TUNNEL_KEY_PATH:-/dev/null}:/root/.ssh/id_rsa:ro
+    entrypoint: >
+      sh -c "chmod 600 /root/.ssh/id_rsa &&
+      ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -N
+      -L 0.0.0.0:3306:127.0.0.1:$${REMOTE_DB_PORT}
+      -i /root/.ssh/id_rsa $${SSH_USER}@$${SSH_HOST}"
+    ports:
+      - "3308:3306"
+    networks:
+      - caller_network
+
+networks:
+  caller_network:
+    driver: bridge
+
+volumes:
+  mysql_local_data:

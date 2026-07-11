@@ -1,0 +1,7 @@
+cat > .gitignore << 'EOF'
+# Contains DB credentials and SSH key path — never commit
+.env
+
+# macOS
+.DS_Store
+EOF
