@@ -1,0 +1,38 @@
+# ==========================================
+# ENVIRONMENT / SECRETS
+# ==========================================
+# NUNCA se sube al repo — contiene credenciales reales de la DB.
+.env
+
+# ==========================================
+# GO BUILD ARTIFACTS
+# ==========================================
+# Binario compilado (el nombre que usa el Dockerfile: -o server)
+server
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Carpeta de binarios si compilas manualmente ahí
+/bin/
+/dist/
+
+# ==========================================
+# GO TOOLING
+# ==========================================
+# Cache de test y cobertura
+*.test
+*.out
+
+# go vendor (si algún día se usa, no debe versionarse junto a go.mod/go.sum)
+/vendor/
+
+# ==========================================
+# EDITOR / OS
+# ==========================================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
