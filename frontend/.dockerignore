@@ -1,0 +1,14 @@
+# Generated locally by FVM/pub — contains absolute paths to YOUR machine
+# (e.g. /Users/guante/fvm/...). Must never be copied into the build
+# context, or it overwrites the container's own correct package config.
+.dart_tool/
+.fvm/
+build/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Version control
+.git/

@@ -1,0 +1,42 @@
+# ==========================================
+# STAGE 1: Build (Flutter SDK)
+# ==========================================
+FROM ghcr.io/cirruslabs/flutter:stable AS builder
+
+WORKDIR /app
+
+# Copy dependency files first (Docker layer caching)
+COPY pubspec.* ./
+RUN flutter pub get
+
+# Copy the rest of the source code
+COPY . .
+
+# API_BASE_URL is injected at BUILD time via --dart-define.
+# The browser (not the container) makes the HTTP calls, so this must
+# be a URL reachable from the HOST machine — the published port on
+# localhost, never the internal Docker service name.
+ARG API_BASE_URL=http://localhost:30022
+RUN flutter build web --release --dart-define=API_BASE_URL=${API_BASE_URL}
+
+# ==========================================
+# STAGE 2: Serve (Nginx, static files only)
+# ==========================================
+FROM nginx:alpine
+
+COPY --from=builder /app/build/web /usr/share/nginx/html
+
+# Flutter web uses client-side routing — any unmatched path must
+# fall back to index.html, or refreshing a deep link 404s.
+RUN echo 'server { \
+    listen 80; \
+    server_name localhost; \
+    root /usr/share/nginx/html; \
+    index index.html; \
+    location / { \
+        try_files $uri $uri/ /index.html; \
+    } \
+}' > /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]

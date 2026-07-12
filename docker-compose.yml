@@ -42,6 +42,22 @@ services:
     networks:
       - caller_network
 
+  frontend:
+    container_name: caller_frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Reachable from the BROWSER, not from inside Docker — the
+        # published port on the host, matching backend's ports: mapping.
+        API_BASE_URL: http://localhost:30022
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+    networks:
+      - caller_network
+
   # SSH tunnel to the REAL database on the dr-agent server — ONLY for
   # occasional admin tasks (inspecting real data, pulling a new baseline
   # if the schema changed there first). Does NOT start with a normal
